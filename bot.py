@@ -4,9 +4,11 @@ import requests
 from bs4 import BeautifulSoup
 import sqlite3
 from datetime import datetime, timedelta
+from http.server import HTTPServer, BaseHTTPRequestHandler
 import threading
 import time
 import re
+import os
 
 TOKEN = "9101366476:AAEPbGiPNqgGupumm4o2LUl77BLkxSLe6nk"
 ADMIN_ID = 8453325464
@@ -17,6 +19,23 @@ NARX_YILLIK = 150000
 
 bot = telebot.TeleBot(TOKEN)
 user_sessions = {}
+
+# ================= RENDER WEB SERVICE UCHUN MINI PORT SERVER =================
+class KeepAliveHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Xabarchi Bot 24/7 ishlamoqda!")
+    def log_message(self, format, *args):
+        pass
+
+def start_web_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), KeepAliveHandler)
+    server.serve_forever()
+
+threading.Thread(target=start_web_server, daemon=True).start()
+# =============================================================================
 
 def init_db():
     conn = sqlite3.connect('xabarchi_baza.db', check_same_thread=False)
@@ -215,16 +234,3 @@ def link_group_cmd(message):
     bot_username = bot.get_me().username
     markup = types.InlineKeyboardMarkup()
     markup.add(types.InlineKeyboardButton("🔑 Login-parolni kiritish", url=f"https://t.me{bot_username}"))
-    bot.reply_to(message, f"✅ **{group_title}** aniqlandi! Shaxsiy chatga o'tib zavuch login-parolini kiriting:", parse_mode="Markdown", reply_markup=markup)
-    try:
-        bot.send_message(user_id, f"🔗 **{group_title}** guruhini avtomatik hisobotga ulash uchun zavuch **loginini** kiriting:", parse_mode="Markdown")
-    except:
-        pass
-
-@bot.message_handler(func=lambda m: m.text == "👑 Admin panel" and m.chat.id == ADMIN_ID)
-def admin_panel(message):
-    user_sessions.pop(message.chat.id, None)
-    conn = sqlite3.connect('xabarchi_baza.db')
-    cursor = conn.cursor()
-    cursor.execute("SELECT COUNT(*) FROM users")
-    u_count = cursor.fetchone()
