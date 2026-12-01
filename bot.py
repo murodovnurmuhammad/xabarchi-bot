@@ -20,7 +20,6 @@ NARX_YILLIK = 150000
 bot = telebot.TeleBot(TOKEN)
 user_sessions = {}
 
-# ================= RENDER WEB SERVICE UCHUN MINI PORT SERVER =================
 class KeepAliveHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -35,7 +34,6 @@ def start_web_server():
     server.serve_forever()
 
 threading.Thread(target=start_web_server, daemon=True).start()
-# =============================================================================
 
 def init_db():
     conn = sqlite3.connect('xabarchi_baza.db', check_same_thread=False)
@@ -234,3 +232,5 @@ def link_group_cmd(message):
     bot_username = bot.get_me().username
     markup = types.InlineKeyboardMarkup()
     markup.add(types.InlineKeyboardButton("🔑 Login-parolni kiritish", url=f"https://t.me{bot_username}"))
+    bot.reply_to(message, f"✅ **{group_title}** aniqlandi! Shaxsiy chatga o'tib zavuch login-parolini kiriting:", parse_mode="Markdown", reply_markup=markup)
+    try:
